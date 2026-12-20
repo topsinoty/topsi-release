@@ -6,7 +6,7 @@ import {
   isFilePath,
   sha256,
   type Fingerprint,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 
 export interface ReleaseInputs {
   readonly releaseId: string;
