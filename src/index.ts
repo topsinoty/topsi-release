@@ -1,3 +1,4 @@
+export * from "./changes.ts";
 import {
   comparePaths,
   sequence,
