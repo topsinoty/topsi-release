@@ -8,7 +8,7 @@ const page = "/srv/site/content/a.md";
 const gone = "/srv/site/content/b.md";
 const added = "/srv/site/content/c.md";
 
-void test("only distribution source is collected and secrets are refused", () => {
+void test("only distro source is collected and secrets are refused", () => {
   const { changes, skipped } = collectChanges([
     {
       type: "write",
