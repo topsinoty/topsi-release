@@ -1,13 +1,18 @@
+import {
+  comparePaths,
+  fingerprint,
+  isFilePath,
+  sha256,
+  type Fingerprint,
+} from '../../foundation/src/index.ts';
 export interface ReleaseInputs {
   readonly releaseId: string;
   readonly commit: string;
   readonly sourceDateEpoch: number;
 }
 
-export interface ManifestFile {
+export interface ManifestFile extends Fingerprint {
   readonly path: string;
-  readonly size: number;
-  readonly sha256: string;
 }
 
 export interface ReleaseManifest extends ReleaseInputs {
@@ -21,25 +26,8 @@ export interface VerifyResult {
   readonly changed: readonly string[];
 }
 
-async function hash(value: Uint8Array): Promise<string> {
-  const buffer = new ArrayBuffer(value.byteLength);
-  new Uint8Array(buffer).set(value);
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', buffer);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 function sortedPaths(files: ReadonlyMap<string, Uint8Array>): string[] {
   return files.keys().toArray().toSorted(comparePaths);
-}
-
-function comparePaths(a: string, b: string): number {
-  if (a < b) {
-    return -1;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return 0;
 }
 
 export async function createManifest(
@@ -52,10 +40,10 @@ export async function createManifest(
     if (!value) {
       throw new Error(`MISSING_PAYLOAD: ${path}`);
     }
-    if (!path.startsWith('/') || path.includes('..')) {
+    if (!isFilePath(path)) {
       throw new Error(`INVALID_PATH: ${path}`);
     }
-    entries.push({ path, size: value.byteLength, sha256: await hash(value) });
+    entries.push({ path, ...(await fingerprint(value)) });
   }
   return { ...inputs, files: entries };
 }
@@ -74,7 +62,7 @@ export async function verifyManifest(
     if (!file || !value) {
       continue;
     }
-    if (file.size !== value.byteLength || file.sha256 !== (await hash(value))) {
+    if (file.size !== value.byteLength || file.sha256 !== (await sha256(value))) {
       changed.push(path);
     }
   }
