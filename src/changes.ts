@@ -1,3 +1,4 @@
+import { writeSchema, removalSchema } from "./schema.ts";
 import type { ChangeSet, Change, WorkspaceChange, Collected, ReadBase } from "./types.ts";
 import { createTwoFilesPatch } from "diff";
 import { zipSync } from "fflate";
@@ -6,17 +7,6 @@ import { canonicalBytes, comparePaths, isFilePath } from "../../core/src/index.t
 
 export const maximumFileBytes = 1024 * 1024;
 export const maximumFiles = 200;
-
-const writeSchema = z.object({
-  type: z.literal("write"),
-  path: z.string(),
-  content: z.string(),
-});
-
-const removalSchema = z.object({
-  type: z.literal("delete"),
-  path: z.string(),
-});
 
 export const changeSetSchema = z.object({
   baseRelease: z.string().check(z.length(64)),

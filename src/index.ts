@@ -95,3 +95,4 @@ export async function verifyManifest(
 }
 
 export * from "./types.ts";
+export * from "./schema.ts";
