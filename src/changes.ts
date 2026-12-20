@@ -26,19 +26,19 @@ export const changeSetSchema = z.object({
 export type ChangeSet = z.infer<typeof changeSetSchema>;
 export type Change = ChangeSet["files"][number];
 
-export interface WorkspaceChange {
-  readonly type: "write" | "remove" | "mkdir";
-  readonly path: string;
-  readonly value?: Uint8Array;
-}
-export interface Skipped {
-  readonly path: string;
-  readonly reason: string;
-}
-export interface Collected {
-  readonly changes: ReadonlyArray<Change>;
-  readonly skipped: ReadonlyArray<Skipped>;
-}
+export type WorkspaceChange = Readonly<{
+  type: "write" | "remove" | "mkdir";
+  path: string;
+  value?: Uint8Array;
+}>;
+export type Skipped = Readonly<{
+  path: string;
+  reason: string;
+}>;
+export type Collected = Readonly<{
+  changes: ReadonlyArray<Change>;
+  skipped: ReadonlyArray<Skipped>;
+}>;
 
 const personal = ["home", "tmp", "run", "proc", "sys", "dev", "mnt"].map((name) => `/${name}/`);
 const generated = ["/var/", "/usr/share/applications/", "/opt/"];

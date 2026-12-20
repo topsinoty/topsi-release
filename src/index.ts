@@ -8,26 +8,28 @@ import {
   type Fingerprint,
 } from "../../core/src/index.ts";
 
-export interface ReleaseInputs {
-  readonly releaseId: string;
-  readonly commit: string;
-  readonly sourceDateEpoch: number;
-}
+export type ReleaseInputs = Readonly<{
+  releaseId: string;
+  commit: string;
+  sourceDateEpoch: number;
+}>;
 
-export interface ManifestFile extends Fingerprint {
-  readonly path: string;
-}
+export type ManifestFile = Fingerprint &
+  Readonly<{
+    path: string;
+  }>;
 
-export interface ReleaseManifest extends ReleaseInputs {
-  readonly files: ReadonlyArray<ManifestFile>;
-}
+export type ReleaseManifest = ReleaseInputs &
+  Readonly<{
+    files: ReadonlyArray<ManifestFile>;
+  }>;
 
-export interface VerifyResult {
-  readonly ok: boolean;
-  readonly missing: ReadonlyArray<string>;
-  readonly extra: ReadonlyArray<string>;
-  readonly changed: ReadonlyArray<string>;
-}
+export type VerifyResult = Readonly<{
+  ok: boolean;
+  missing: ReadonlyArray<string>;
+  extra: ReadonlyArray<string>;
+  changed: ReadonlyArray<string>;
+}>;
 
 function sortedPaths(files: ReadonlyMap<string, Uint8Array>): Array<string> {
   return files.keys().toArray().toSorted(comparePaths);
