@@ -93,3 +93,5 @@ export async function verifyManifest(
     ok: missing.length === 0 && extra.length === 0 && changed.length === 0,
   };
 }
+
+export * from "./types.ts";

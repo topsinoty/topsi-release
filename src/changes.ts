@@ -1,3 +1,4 @@
+import type { ChangeSet, Change, WorkspaceChange, Collected, ReadBase } from "./types.ts";
 import { createTwoFilesPatch } from "diff";
 import { zipSync } from "fflate";
 import * as z from "zod/mini";
@@ -22,23 +23,6 @@ export const changeSetSchema = z.object({
   baseCommit: z.string().check(z.length(40)),
   files: z.array(z.union([writeSchema, removalSchema])).check(z.maxLength(maximumFiles)),
 });
-
-export type ChangeSet = z.infer<typeof changeSetSchema>;
-export type Change = ChangeSet["files"][number];
-
-export type WorkspaceChange = Readonly<{
-  type: "write" | "remove" | "mkdir";
-  path: string;
-  value?: Uint8Array;
-}>;
-export type Skipped = Readonly<{
-  path: string;
-  reason: string;
-}>;
-export type Collected = Readonly<{
-  changes: ReadonlyArray<Change>;
-  skipped: ReadonlyArray<Skipped>;
-}>;
 
 const personal = ["home", "tmp", "run", "proc", "sys", "dev", "mnt"].map((name) => `/${name}/`);
 const generated = ["/var/", "/usr/share/applications/", "/opt/"];
@@ -163,8 +147,6 @@ function modeLine(before?: string, after?: string) {
 
   return after === undefined ? "deleted file mode 100644\n" : "";
 }
-
-export type ReadBase = (path: string) => Promise<string | undefined>;
 
 export async function renderPatch(changes: ReadonlyArray<Change>, readBase: ReadBase) {
   const parts = await Promise.all(
