@@ -6,13 +6,13 @@ const bytes = (value: string) => new TextEncoder().encode(value);
 
 const homePage = "/index.html";
 
-void test("release manifest is deterministic and verifies payload bytes", async () => {
+void test("release manifest is deterministic and verifies payload bytes", () => {
   const files = new Map([
     [homePage, bytes("<h1>CV</h1>")],
     ["/styles.css", bytes("body{}")],
   ]);
 
-  const manifest = await createManifest(files, {
+  const manifest = createManifest(files, {
     releaseId: "fixture",
     commit: "abc",
     sourceDateEpoch: 0,
@@ -20,7 +20,7 @@ void test("release manifest is deterministic and verifies payload bytes", async 
 
   assert.equal(manifest.releaseId, "fixture");
 
-  assert.deepEqual(await verifyManifest(files, manifest), {
+  assert.deepEqual(verifyManifest(files, manifest), {
     ok: true,
     missing: [],
     extra: [],
@@ -29,7 +29,7 @@ void test("release manifest is deterministic and verifies payload bytes", async 
 
   assert.deepEqual(
     manifest,
-    await createManifest(files, {
+    createManifest(files, {
       releaseId: "fixture",
       commit: "abc",
       sourceDateEpoch: 0,
@@ -37,13 +37,13 @@ void test("release manifest is deterministic and verifies payload bytes", async 
   );
 });
 
-void test("release verifier separates missing, extra and changed payloads", async () => {
+void test("release verifier separates missing, extra and changed payloads", () => {
   const original = new Map([
     [homePage, bytes("one")],
     ["/old.css", bytes("old")],
   ]);
 
-  const manifest = await createManifest(original, {
+  const manifest = createManifest(original, {
     releaseId: "fixture",
     commit: "abc",
     sourceDateEpoch: 0,
@@ -54,7 +54,7 @@ void test("release verifier separates missing, extra and changed payloads", asyn
     ["/new.css", bytes("new")],
   ]);
 
-  const result = await verifyManifest(changed, manifest);
+  const result = verifyManifest(changed, manifest);
 
   assert.deepEqual(result, {
     ok: false,
