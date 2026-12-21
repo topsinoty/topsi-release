@@ -1,14 +1,8 @@
 import type { ReleaseOptions, SourceIdentity, OsEntry, ReleaseParts } from "./types.ts";
 import { readFile } from "node:fs/promises";
-import {
-  canonicalBytes,
-  comparePaths,
-  fingerprint,
-  sha256,
-  type Files,
-} from "../../core/src/index.ts";
-import { createManifest } from "../src/index.ts";
-import { git } from "../../core/node/index.ts";
+import { canonicalBytes, comparePaths, fingerprint, sha256, type Files } from "@packages/core";
+import { createManifest } from "@packages/release";
+import { git } from "@packages/core/node";
 
 const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
 

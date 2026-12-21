@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collectChanges, groupByRepository } from "../src/index.ts";
+import { collectChanges, groupByRepository } from "@packages/release";
 
 const encode = (value: string) => new TextEncoder().encode(value);
 const edited = "one\n2\nthree\n";

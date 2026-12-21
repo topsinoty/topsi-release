@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createManifest, verifyManifest } from "../src/index.ts";
+import { createManifest, verifyManifest } from "@packages/release";
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 

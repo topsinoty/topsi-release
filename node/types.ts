@@ -1,4 +1,4 @@
-import type { Files } from "../../core/src/index.ts";
+import type { Files } from "@packages/core";
 
 export type ReleaseOptions = Readonly<{
   profiles: "all" | ReadonlyArray<string>;

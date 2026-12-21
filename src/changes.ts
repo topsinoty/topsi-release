@@ -3,7 +3,7 @@ import type { ChangeSet, Change, WorkspaceChange, Collected, ReadBase } from "./
 import { createTwoFilesPatch } from "diff";
 import { zipSync } from "fflate";
 import * as z from "zod/mini";
-import { canonicalBytes, comparePaths, isFilePath } from "../../core/src/index.ts";
+import { canonicalBytes, comparePaths, isFilePath } from "@packages/core";
 
 export const maximumFileBytes = 1024 * 1024;
 export const maximumFiles = 200;
