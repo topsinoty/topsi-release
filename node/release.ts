@@ -2,35 +2,8 @@ import type { ReleaseOptions, SourceIdentity, OsEntry, ReleaseParts } from "./ty
 import { readFile } from "node:fs/promises";
 import { canonicalBytes, comparePaths, fingerprint, sha256, type Files } from "@packages/core";
 import { createManifest } from "@packages/release";
-import { git } from "@packages/core/node";
 
-const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
-
-function trackedEntry(line: string): readonly [string, string, string] {
-  const [meta = "", path = ""] = line.split("\t", 2);
-  const [mode = "", , blob = ""] = meta.split(" ", 3);
-
-  return [path, mode, blob];
-}
-
-export async function sourceIdentity(): Promise<SourceIdentity> {
-  const commit = await git("rev-parse", "HEAD");
-  const working = await git("stash", "create");
-  const listing = await git("ls-tree", "-r", working || commit);
-
-  return {
-    commit,
-    sourceDateEpoch: Number(await git("show", "-s", "--format=%ct", "HEAD")),
-    isDirty: working !== "",
-    tracked: new Map(
-      listing
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => trackedEntry(line))
-        .map(([path, mode, blob]) => [path, `${mode} ${blob}`]),
-    ),
-  };
-}
+const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml", "Cargo.lock"];
 
 async function lockEntry(path: string): Promise<readonly [string, string]> {
   const bytes = await readFile(path);
@@ -46,9 +19,7 @@ export async function releaseIdOf(
 
   return sha256(
     canonicalBytes({
-      commit: source.commit,
-      sourceDateEpoch: source.sourceDateEpoch,
-      tracked: Object.fromEntries(source.tracked),
+      ...source,
       locks: Object.fromEntries(locks),
       node: process.version,
       options,
@@ -74,7 +45,7 @@ async function osIndex(
   return Promise.all(
     paths.map(async (path) => {
       const bytes = files.get(path) ?? new Uint8Array();
-      const tracked = source.tracked.get(`os${path}`);
+      const tracked = source.tracked[`os${path}`];
       const blob = tracked?.split(" ", 2)[1];
 
       return {

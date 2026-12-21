@@ -1,3 +1,5 @@
+import type * as z from "zod/mini";
+import type { sourceSchema } from "./source.ts";
 import type { Files } from "@packages/core";
 
 export type ReleaseOptions = Readonly<{
@@ -7,12 +9,7 @@ export type ReleaseOptions = Readonly<{
   features: Readonly<Record<string, boolean>>;
 }>;
 
-export type SourceIdentity = Readonly<{
-  commit: string;
-  sourceDateEpoch: number;
-  tracked: ReadonlyMap<string, string>;
-  isDirty: boolean;
-}>;
+export type SourceIdentity = z.infer<typeof sourceSchema>;
 
 export type OsEntry = Readonly<{
   path: string;
