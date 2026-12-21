@@ -1,4 +1,10 @@
-import { create, type Effect, type Manifest, type ManifestInput, type Verification } from "../build/index.js";
+import {
+  create,
+  type Effect,
+  type Manifest,
+  type ManifestInput,
+  type Verification,
+} from "../build/index.js";
 
 export type ReleaseInputs = ManifestInput;
 export type ReleaseManifest = Manifest;
@@ -8,11 +14,17 @@ function step(message: Parameters<ReturnType<typeof create>["step"]>[0]): Array<
   return create({}).step(message);
 }
 
-export async function createManifest(
+export function createManifest(
   files: ReadonlyMap<string, Uint8Array>,
   inputs: ReleaseInputs,
-): Promise<ReleaseManifest> {
-  const effects = step({ createManifest: { files: [...files], inputs } });
+): ReleaseManifest {
+  const effects = step({
+    createManifest: {
+      files: [...files],
+      inputs,
+    },
+  });
+
   const found = effects.find((effect) => typeof effect !== "string" && "manifest" in effect);
 
   if (!found || typeof found === "string" || !("manifest" in found)) {
@@ -22,11 +34,17 @@ export async function createManifest(
   return found.manifest.value;
 }
 
-export async function verifyManifest(
+export function verifyManifest(
   files: ReadonlyMap<string, Uint8Array>,
   manifest: ReleaseManifest,
-): Promise<VerifyResult> {
-  const effects = step({ verifyManifest: { files: [...files], manifest } });
+): VerifyResult {
+  const effects = step({
+    verifyManifest: {
+      files: [...files],
+      manifest,
+    },
+  });
+
   const found = effects.find((effect) => typeof effect !== "string" && "verification" in effect);
 
   if (!found || typeof found === "string" || !("verification" in found)) {

@@ -10,10 +10,11 @@ export function releaseIdOf(
     releaseId: {
       source,
       options,
-      locks: locks.map(([path, bytes]) => [path, bytes]),
       node,
+      locks: locks.map(([path, bytes]) => [path, bytes]),
     },
   });
+
   const found = effects.find((effect) => typeof effect !== "string" && "identity" in effect);
 
   if (!found || typeof found === "string" || !("identity" in found)) {

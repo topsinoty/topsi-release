@@ -14,6 +14,7 @@ export function assembleRelease(parts: ReleaseInput): Map<string, Uint8Array> {
       },
     },
   });
+
   const found = effects.find((effect) => typeof effect !== "string" && "files" in effect);
 
   if (!found || typeof found === "string" || !("files" in found)) {

@@ -7,14 +7,26 @@ function step(message: Message): Array<Effect> {
 }
 
 export function secretIn(path: string, text: string): string | undefined {
-  const effects = step({ secretIn: { path, text } });
+  const effects = step({
+    secretIn: {
+      path,
+      text,
+    },
+  });
+
   const found = effects.find((effect) => typeof effect !== "string" && "secret" in effect);
 
   return found && typeof found !== "string" && "secret" in found ? found.secret.reason : undefined;
 }
 
 export function exclusion(path: string, bytes?: Uint8Array): string | undefined {
-  const effects = step({ exclusion: { path, ...(bytes && { bytes }) } });
+  const effects = step({
+    exclusion: {
+      path,
+      ...(bytes && { bytes }),
+    },
+  });
+
   const found = effects.find((effect) => typeof effect !== "string" && "excluded" in effect);
 
   return found && typeof found !== "string" && "excluded" in found
@@ -40,7 +52,10 @@ export function collectChanges(changes: ReadonlyArray<WorkspaceChange>): Collect
   return found.collected.value;
 }
 
-export async function renderPatch(changes: ReadonlyArray<Change>, readBase: (path: string) => Promise<string | undefined>) {
+export async function renderPatch(
+  changes: ReadonlyArray<Change>,
+  readBase: (path: string) => Promise<string | undefined>,
+) {
   const entries = await Promise.all(
     changes.map(async (change): Promise<[string, string | undefined]> => {
       const before = await readBase(change.path);
@@ -48,7 +63,14 @@ export async function renderPatch(changes: ReadonlyArray<Change>, readBase: (pat
       return [change.path, before];
     }),
   );
-  const effects = step({ renderPatch: { changes: [...changes], base: new Map(entries) } });
+
+  const effects = step({
+    renderPatch: {
+      changes: [...changes],
+      base: new Map(entries),
+    },
+  });
+
   const found = effects.find((effect) => typeof effect !== "string" && "patch" in effect);
 
   if (!found || typeof found === "string" || !("patch" in found)) {
