@@ -1,24 +1,20 @@
-import type * as z from "zod/mini";
-import type { changeSetSchema } from "./changes.ts";
+export type {
+  Change,
+  ChangeSet,
+  Collected,
+  ReleaseOptions,
+  Skipped,
+  SourceIdentity,
+  WorkspaceChange,
+} from "../build/index.js";
+import type { ReleaseParts as WireReleaseParts } from "../build/index.js";
 
-export type ChangeSet = z.infer<typeof changeSetSchema>;
-
-export type Change = ChangeSet["files"][number];
-
-export type WorkspaceChange = Readonly<{
-  type: "write" | "remove" | "mkdir";
-  path: string;
-  value?: Uint8Array;
-}>;
-
-export type Skipped = Readonly<{
-  path: string;
-  reason: string;
-}>;
-
-export type Collected = Readonly<{
-  changes: ReadonlyArray<Change>;
-  skipped: ReadonlyArray<Skipped>;
-}>;
+export type ReleaseInput = Omit<WireReleaseParts, "pages" | "os" | "installed" | "runtime"> &
+  Readonly<{
+    pages: ReadonlyMap<string, Uint8Array>;
+    os: ReadonlyMap<string, Uint8Array>;
+    installed: ReadonlyMap<string, Uint8Array>;
+    runtime: ReadonlyMap<string, Uint8Array>;
+  }>;
 
 export type ReadBase = (path: string) => Promise<string | undefined>;

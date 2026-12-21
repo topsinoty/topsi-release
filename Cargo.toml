@@ -1,0 +1,22 @@
+[package]
+name = "topsi-release"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/native/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_bytes = "0.11"
+serde_json = "1"
+sha2 = "0.10"
+similar = "2"
+topsi-core = { path = "../core" }
+tsify.workspace = true
+wasm-bindgen.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }

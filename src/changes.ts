@@ -1,213 +1,82 @@
-import { writeSchema, removalSchema } from "./schema.ts";
-import type { ChangeSet, Change, WorkspaceChange, Collected, ReadBase } from "./types.ts";
-import { createTwoFilesPatch } from "diff";
-import { zipSync } from "fflate";
-import * as z from "zod/mini";
-import { canonicalBytes, comparePaths, isFilePath } from "@packages/core";
+import { create, type Effect, type Message } from "../build/index.js";
+import type { Change, ChangeSet, Collected, WorkspaceChange } from "./types.ts";
+import { changeSetSchema } from "./schema.ts";
 
-export const maximumFileBytes = 1024 * 1024;
-export const maximumFiles = 200;
-
-export const changeSetSchema = z.object({
-  baseRelease: z.string().check(z.length(64)),
-  baseCommit: z.string().check(z.length(40)),
-  files: z.array(z.union([writeSchema, removalSchema])).check(z.maxLength(maximumFiles)),
-});
-
-const personal = ["home", "tmp", "run", "proc", "sys", "dev", "mnt"].map((name) => `/${name}/`);
-const generated = ["/var/", "/usr/share/applications/", "/opt/"];
-
-const secretMarkers = [
-  "-----BEGIN RSA PRIVATE KEY",
-  "-----BEGIN OPENSSH PRIVATE KEY",
-  "-----BEGIN EC PRIVATE KEY",
-  "-----BEGIN PRIVATE KEY",
-  "ghp_",
-  "gho_",
-  "github_pat_",
-  "AKIA",
-  "xoxb-",
-  "sk-ant-",
-];
-
-const secretNames = [".env", ".npmrc", ".netrc", "id_rsa", "id_ed25519", ".pem", ".key"];
-
-function isUnder(path: string, prefixes: ReadonlyArray<string>) {
-  return prefixes.some((prefix) => path.startsWith(prefix));
+function step(message: Message): Array<Effect> {
+  return create({}).step(message);
 }
 
 export function secretIn(path: string, text: string): string | undefined {
-  const name = path.slice(path.lastIndexOf("/") + 1);
+  const effects = step({ secretIn: { path, text } });
+  const found = effects.find((effect) => typeof effect !== "string" && "secret" in effect);
 
-  if (secretNames.some((suffix) => name === suffix || name.endsWith(suffix))) {
-    return "a file that usually holds secrets";
-  }
-
-  const marker = secretMarkers.find((item) => text.includes(item));
-
-  return marker === undefined ? undefined : `text that looks like a secret (${marker.trim()})`;
+  return found && typeof found !== "string" && "secret" in found ? found.secret.reason : undefined;
 }
 
 export function exclusion(path: string, bytes?: Uint8Array): string | undefined {
-  if (!isFilePath(path) || path.includes("\\")) {
-    return "an invalid path";
-  }
+  const effects = step({ exclusion: { path, ...(bytes && { bytes }) } });
+  const found = effects.find((effect) => typeof effect !== "string" && "excluded" in effect);
 
-  if (isUnder(path, personal)) {
-    return "a personal or runtime file";
-  }
-
-  if (isUnder(path, generated)) {
-    return "generated or installed output";
-  }
-
-  if (bytes && bytes.byteLength > maximumFileBytes) {
-    return "larger than 1 MB";
-  }
-
-  if (bytes && !isText(bytes)) {
-    return "not UTF-8 text";
-  }
-
-  return bytes ? secretIn(path, new TextDecoder().decode(bytes)) : undefined;
+  return found && typeof found !== "string" && "excluded" in found
+    ? found.excluded.reason
+    : undefined;
 }
 
-export function isText(bytes: Uint8Array) {
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+export function isText(bytes: Uint8Array): boolean {
+  const effects = step({ isText: { bytes } });
+  const found = effects.find((effect) => typeof effect !== "string" && "text" in effect);
 
-    return !bytes.includes(0);
-  } catch {
-    return false;
-  }
+  return Boolean(found && typeof found !== "string" && "text" in found && found.text.value);
 }
 
 export function collectChanges(changes: ReadonlyArray<WorkspaceChange>): Collected {
-  const latest = new Map<string, WorkspaceChange>();
+  const effects = step({ collectChanges: { changes: [...changes] } });
+  const found = effects.find((effect) => typeof effect !== "string" && "collected" in effect);
 
-  for (const change of changes) {
-    if (change.type !== "mkdir") {
-      latest.set(change.path, change);
-    }
+  if (!found || typeof found === "string" || !("collected" in found)) {
+    throw new Error("Missing release collection effect");
   }
 
-  const sorted = latest
-    .values()
-    .toArray()
-    .toSorted((left, right) => comparePaths(left.path, right.path));
-
-  const skipped = sorted.flatMap((change) => {
-    const reason = exclusion(change.path, change.value);
-
-    return reason === undefined
-      ? []
-      : {
-          path: change.path,
-          reason,
-        };
-  });
-
-  const refused = new Set(skipped.map((item) => item.path));
-
-  const kept = sorted
-    .filter((change) => !refused.has(change.path))
-    .map((change): Change =>
-      change.type === "write"
-        ? {
-            type: "write",
-            path: change.path,
-            content: new TextDecoder().decode(change.value),
-          }
-        : {
-            type: "delete",
-            path: change.path,
-          },
-    );
-
-  return {
-    changes: kept,
-    skipped,
-  };
+  return found.collected.value;
 }
 
-function modeLine(before?: string, after?: string) {
-  if (before === undefined) {
-    return "new file mode 100644\n";
-  }
-
-  return after === undefined ? "deleted file mode 100644\n" : "";
-}
-
-export async function renderPatch(changes: ReadonlyArray<Change>, readBase: ReadBase) {
-  const parts = await Promise.all(
-    changes.map(async (change) => {
+export async function renderPatch(changes: ReadonlyArray<Change>, readBase: (path: string) => Promise<string | undefined>) {
+  const entries = await Promise.all(
+    changes.map(async (change): Promise<[string, string | undefined]> => {
       const before = await readBase(change.path);
-      const after = change.type === "write" ? change.content : undefined;
 
-      if (before === after) {
-        return "";
-      }
-
-      const repositoryPath = `os${change.path}`;
-      const header = `diff --git a/${repositoryPath} b/${repositoryPath}\n`;
-
-      const mode = modeLine(before, after);
-
-      const body = createTwoFilesPatch(
-        before === undefined ? "/dev/null" : `a/${repositoryPath}`,
-        after === undefined ? "/dev/null" : `b/${repositoryPath}`,
-        before ?? "",
-        after ?? "",
-        undefined,
-        undefined,
-        { context: 3 },
-      );
-
-      return header + mode + body.slice(body.indexOf("---"));
+      return [change.path, before];
     }),
   );
+  const effects = step({ renderPatch: { changes: [...changes], base: new Map(entries) } });
+  const found = effects.find((effect) => typeof effect !== "string" && "patch" in effect);
 
-  return parts.join("");
-}
-
-export function zipChanges(set: ChangeSet): Uint8Array {
-  const entries: Record<string, Uint8Array> = {};
-  const encoder = new TextEncoder();
-
-  for (const change of set.files) {
-    if (change.type === "write") {
-      entries[`files/os${change.path}`] = encoder.encode(change.content);
-    }
+  if (!found || typeof found === "string" || !("patch" in found)) {
+    throw new Error("Missing release patch effect");
   }
 
-  entries["changes.json"] = canonicalBytes({
-    baseRelease: set.baseRelease,
-    baseCommit: set.baseCommit,
-    written: set.files
-      .filter((change) => change.type === "write")
-      .map((change) => `os${change.path}`),
-    deleted: set.files
-      .filter((change) => change.type === "delete")
-      .map((change) => `os${change.path}`),
-  });
+  return found.patch.text;
+}
 
-  return zipSync(entries, { mtime: new Date(Date.UTC(1980, 0, 1)) });
+export function zipChanges(input: ChangeSet): Uint8Array {
+  const changes = changeSetSchema.parse(input);
+  const effects = step({ zipChanges: { changes } });
+  const found = effects.find((effect) => typeof effect !== "string" && "archive" in effect);
+
+  if (!found || typeof found === "string" || !("archive" in found)) {
+    throw new Error("Missing release archive effect");
+  }
+
+  return found.archive.bytes;
 }
 
 export function groupByRepository(changes: ReadonlyArray<Change>) {
-  const groups = new Map<string, Array<Change>>();
+  const effects = step({ groupByRepository: { changes: [...changes] } });
+  const found = effects.find((effect) => typeof effect !== "string" && "groups" in effect);
 
-  for (const change of changes) {
-    const [, root = "", name = "", owner = ""] = change.path.split("/", 4);
-
-    const repository =
-      root === "usr" && name === "src" ? `package ${owner}` : "topsinoty/portfolio";
-
-    const list = groups.get(repository) ?? [];
-
-    list.push(change);
-    groups.set(repository, list);
+  if (!found || typeof found === "string" || !("groups" in found)) {
+    throw new Error("Missing release groups effect");
   }
 
-  return groups;
+  return new Map(found.groups.values);
 }
