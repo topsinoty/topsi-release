@@ -1,5 +1,5 @@
 use super::package::is_file_path;
-use crate::model::{Change, ChangeSet, Collected, Skipped, WorkspaceChange, WorkspaceKind};
+use crate::model::{ChangeSet, Collected, ReleaseChange, Skipped, WorkspaceChange, WorkspaceKind};
 use serde::Serialize;
 use serde_bytes::ByteBuf;
 use similar::TextDiff;
@@ -95,10 +95,10 @@ pub(crate) fn collect_changes(changes: Vec<WorkspaceChange>) -> Collected {
                 if let Some(bytes) = value
                     && let Ok(content) = String::from_utf8(bytes.to_vec())
                 {
-                    kept.push(Change::Write { path, content });
+                    kept.push(ReleaseChange::Write { path, content });
                 }
             }
-            WorkspaceKind::Remove => kept.push(Change::Delete { path }),
+            WorkspaceKind::Remove => kept.push(ReleaseChange::Delete { path }),
             WorkspaceKind::Mkdir => {}
         }
     }
@@ -108,16 +108,19 @@ pub(crate) fn collect_changes(changes: Vec<WorkspaceChange>) -> Collected {
     }
 }
 
-pub(crate) fn render_patch(changes: Vec<Change>, base: BTreeMap<String, Option<String>>) -> String {
+pub(crate) fn render_patch(
+    changes: Vec<ReleaseChange>,
+    base: BTreeMap<String, Option<String>>,
+) -> String {
     let mut output = String::new();
     for change in changes {
         let path = match &change {
-            Change::Write { path, .. } | Change::Delete { path } => path,
+            ReleaseChange::Write { path, .. } | ReleaseChange::Delete { path } => path,
         };
         let previous = base.get(path).and_then(Option::as_deref);
         let next = match &change {
-            Change::Write { content, .. } => Some(content.as_str()),
-            Change::Delete { .. } => None,
+            ReleaseChange::Write { content, .. } => Some(content.as_str()),
+            ReleaseChange::Delete { .. } => None,
         };
         if previous == next {
             continue;
@@ -169,11 +172,11 @@ pub(crate) fn zip_changes(changes: ChangeSet) -> Result<ByteBuf, String> {
     let mut deleted = Vec::new();
     for change in changes.files {
         match change {
-            Change::Write { path, content } => {
+            ReleaseChange::Write { path, content } => {
                 written.push(format!("os{path}"));
                 files.push((format!("files/os{path}"), content.into_bytes()));
             }
-            Change::Delete { path } => deleted.push(format!("os{path}")),
+            ReleaseChange::Delete { path } => deleted.push(format!("os{path}")),
         }
     }
     let index = ArchiveIndex {
@@ -208,11 +211,11 @@ pub(crate) fn zip_changes(changes: ChangeSet) -> Result<ByteBuf, String> {
         .map_err(|error| error.to_string())
 }
 
-pub(crate) fn groups(changes: Vec<Change>) -> Vec<(String, Vec<Change>)> {
-    let mut result: Vec<(String, Vec<Change>)> = Vec::new();
+pub(crate) fn groups(changes: Vec<ReleaseChange>) -> Vec<(String, Vec<ReleaseChange>)> {
+    let mut result: Vec<(String, Vec<ReleaseChange>)> = Vec::new();
     for change in changes {
         let path = match &change {
-            Change::Write { path, .. } | Change::Delete { path } => path,
+            ReleaseChange::Write { path, .. } | ReleaseChange::Delete { path } => path,
         };
         let mut parts = path.split('/').skip(1);
         let root = parts.next().unwrap_or("");

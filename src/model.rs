@@ -99,7 +99,7 @@ pub struct Verification {
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(tag = "type", rename_all = "lowercase")]
-pub enum Change {
+pub enum ReleaseChange {
     Write { path: String, content: String },
     Delete { path: String },
 }
@@ -109,7 +109,7 @@ pub enum Change {
 pub struct ChangeSet {
     pub base_release: String,
     pub base_commit: String,
-    pub files: Vec<Change>,
+    pub files: Vec<ReleaseChange>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -138,7 +138,7 @@ pub struct Skipped {
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 pub struct Collected {
-    pub changes: Vec<Change>,
+    pub changes: Vec<ReleaseChange>,
     pub skipped: Vec<Skipped>,
 }
 
@@ -169,14 +169,14 @@ pub enum Message {
         changes: Vec<WorkspaceChange>,
     },
     RenderPatch {
-        changes: Vec<Change>,
+        changes: Vec<ReleaseChange>,
         base: BTreeMap<String, Option<String>>,
     },
     ZipChanges {
         changes: ChangeSet,
     },
     GroupByRepository {
-        changes: Vec<Change>,
+        changes: Vec<ReleaseChange>,
     },
     SecretIn {
         path: String,
@@ -224,7 +224,7 @@ pub enum Effect {
         value: bool,
     },
     Groups {
-        values: Vec<(String, Vec<Change>)>,
+        values: Vec<(String, Vec<ReleaseChange>)>,
     },
     Secret {
         reason: Option<String>,
