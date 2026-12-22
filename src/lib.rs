@@ -1,7 +1,6 @@
+mod changes;
 mod model;
-mod ops;
-#[cfg(test)]
-mod tests;
+mod package;
 
 use model::{Config, Effect, Message, State};
 use topsi_core::Package;
@@ -15,49 +14,49 @@ impl Package for Release {
     type State = State;
     type Error = String;
 
-    fn new(_: Config) -> Result<Self, Self::Error> {
+    fn new(_config: Config) -> Result<Self, Self::Error> {
         Ok(Self)
     }
 
     fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
         let effect = match message {
+            Message::AssembleRelease { parts } => Effect::Files {
+                files: package::assemble_release(parts)?,
+            },
             Message::ReleaseId {
                 source,
                 locks,
                 node,
                 options,
             } => Effect::Identity {
-                value: ops::release_id(source, locks, node, options)?,
-            },
-            Message::AssembleRelease { parts } => Effect::Files {
-                files: ops::assemble_release(parts)?,
+                value: package::release_id(source, locks, node, options)?,
             },
             Message::CreateManifest { files, inputs } => Effect::Manifest {
-                value: ops::create_manifest(files, inputs)?,
+                value: package::create_manifest(files, inputs)?,
             },
             Message::VerifyManifest { files, manifest } => Effect::Verification {
-                value: ops::verify_manifest(files, manifest),
+                value: package::verify_manifest(files, manifest),
             },
             Message::CollectChanges { changes } => Effect::Collected {
-                value: ops::collect_changes(changes),
+                value: changes::collect_changes(changes),
             },
             Message::RenderPatch { changes, base } => Effect::Patch {
-                text: ops::render_patch(changes, base),
+                text: changes::render_patch(changes, base),
             },
             Message::ZipChanges { changes } => Effect::Archive {
-                bytes: ops::zip_changes(changes)?,
-            },
-            Message::Exclusion { path, bytes } => Effect::Excluded {
-                reason: ops::exclusion(&path, bytes.as_ref().map(|value| value.as_slice())),
-            },
-            Message::IsText { bytes } => Effect::Text {
-                value: ops::is_text(&bytes),
+                bytes: changes::zip_changes(changes)?,
             },
             Message::GroupByRepository { changes } => Effect::Groups {
-                values: ops::groups(changes),
+                values: changes::groups(changes),
             },
             Message::SecretIn { path, text } => Effect::Secret {
-                reason: ops::secret_in(&path, &text),
+                reason: changes::secret_in(&path, &text),
+            },
+            Message::Exclusion { path, bytes } => Effect::Excluded {
+                reason: changes::exclusion(&path, bytes.as_ref().map(|v| v.as_ref())),
+            },
+            Message::IsText { bytes } => Effect::Text {
+                value: changes::is_text(bytes.as_ref()),
             },
         };
         Ok(vec![effect])
@@ -67,7 +66,7 @@ impl Package for Release {
         State {}
     }
 
-    fn restore(_: State) -> Result<Self, Self::Error> {
+    fn restore(_state: State) -> Result<Self, Self::Error> {
         Ok(Self)
     }
 }
