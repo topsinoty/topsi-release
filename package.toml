@@ -1,5 +1,5 @@
 id = 'release'
-version = '0.4.0'
+version = '0.4.1'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -8,4 +8,3 @@ provides = ['release@1']
 requires = ['core@1']
 uses = []
 commands = []
-memory = '4MB'
