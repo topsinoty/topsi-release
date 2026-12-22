@@ -107,19 +107,12 @@ pub(crate) fn create_manifest(
 pub(crate) fn assemble_release(parts: ReleaseParts) -> Result<Vec<(String, ByteBuf)>, String> {
     let mut os_files = parts.os;
     os_files.sort_by(|left, right| left.0.cmp(&right.0));
-    let installed = parts
-        .installed
-        .iter()
-        .map(|(path, _)| path.as_str())
-        .collect::<std::collections::BTreeSet<_>>();
     let mut payload = parts.pages.iter().cloned().collect::<BTreeMap<_, _>>();
     payload.extend(parts.runtime);
     let mut index = Vec::new();
     for (path, bytes) in &os_files {
         let tracked = parts.source.tracked.get(&format!("os{path}"));
-        let kind = if installed.contains(path.as_str()) {
-            OriginKind::Installed
-        } else if tracked.is_some() {
+        let kind = if tracked.is_some() {
             OriginKind::Tracked
         } else {
             OriginKind::Generated

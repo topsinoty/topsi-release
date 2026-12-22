@@ -1,5 +1,5 @@
 id = 'release'
-version = '0.3.3'
+version = '0.4.0'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -7,5 +7,5 @@ entry = 'build/index.js'
 provides = ['release@1']
 requires = ['core@1']
 uses = []
-commands = ['verify']
+commands = []
 memory = '4MB'

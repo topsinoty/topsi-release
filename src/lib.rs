@@ -1,4 +1,3 @@
-mod changes;
 mod model;
 mod package;
 
@@ -36,27 +35,6 @@ impl Package for Release {
             },
             Message::VerifyManifest { files, manifest } => Effect::Verification {
                 value: package::verify_manifest(files, manifest),
-            },
-            Message::CollectChanges { changes } => Effect::Collected {
-                value: changes::collect_changes(changes),
-            },
-            Message::RenderPatch { changes, base } => Effect::Patch {
-                text: changes::render_patch(changes, base),
-            },
-            Message::ZipChanges { changes } => Effect::Archive {
-                bytes: changes::zip_changes(changes)?,
-            },
-            Message::GroupByRepository { changes } => Effect::Groups {
-                values: changes::groups(changes),
-            },
-            Message::SecretIn { path, text } => Effect::Secret {
-                reason: changes::secret_in(&path, &text),
-            },
-            Message::Exclusion { path, bytes } => Effect::Excluded {
-                reason: changes::exclusion(&path, bytes.as_ref().map(|v| v.as_ref())),
-            },
-            Message::IsText { bytes } => Effect::Text {
-                value: changes::is_text(bytes.as_ref()),
             },
         };
         Ok(vec![effect])

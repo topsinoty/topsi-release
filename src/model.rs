@@ -26,7 +26,6 @@ pub struct SourceIdentity {
 pub enum OriginKind {
     Tracked,
     Generated,
-    Installed,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -48,7 +47,6 @@ pub struct ReleaseParts {
     pub source: SourceIdentity,
     pub pages: Vec<(String, ByteBuf)>,
     pub os: Vec<(String, ByteBuf)>,
-    pub installed: Vec<(String, ByteBuf)>,
     pub runtime: Vec<(String, ByteBuf)>,
 }
 
@@ -68,9 +66,6 @@ pub struct ReleaseOptions {
     pub origin: String,
     pub base: String,
     pub features: BTreeMap<String, bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub origins: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -97,51 +92,6 @@ pub struct Verification {
     pub changed: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum ReleaseChange {
-    Write { path: String, content: String },
-    Delete { path: String },
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct ChangeSet {
-    pub base_release: String,
-    pub base_commit: String,
-    pub files: Vec<ReleaseChange>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "lowercase")]
-pub enum WorkspaceKind {
-    Write,
-    Remove,
-    Mkdir,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct WorkspaceChange {
-    #[serde(rename = "type")]
-    pub kind: WorkspaceKind,
-    pub path: String,
-    #[serde(default)]
-    #[tsify(optional)]
-    pub value: Option<ByteBuf>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct Skipped {
-    pub path: String,
-    pub reason: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct Collected {
-    pub changes: Vec<ReleaseChange>,
-    pub skipped: Vec<Skipped>,
-}
-
 #[derive(Serialize, Deserialize, Tsify)]
 pub struct Config {}
 
@@ -165,70 +115,15 @@ pub enum Message {
         files: Vec<(String, ByteBuf)>,
         manifest: Manifest,
     },
-    CollectChanges {
-        changes: Vec<WorkspaceChange>,
-    },
-    RenderPatch {
-        changes: Vec<ReleaseChange>,
-        base: BTreeMap<String, Option<String>>,
-    },
-    ZipChanges {
-        changes: ChangeSet,
-    },
-    GroupByRepository {
-        changes: Vec<ReleaseChange>,
-    },
-    SecretIn {
-        path: String,
-        text: String,
-    },
-    Exclusion {
-        path: String,
-        #[tsify(optional)]
-        bytes: Option<ByteBuf>,
-    },
-    IsText {
-        bytes: ByteBuf,
-    },
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub enum Effect {
-    Files {
-        files: Vec<(String, ByteBuf)>,
-    },
-    Identity {
-        value: String,
-    },
-    Manifest {
-        value: Manifest,
-    },
-    Verification {
-        value: Verification,
-    },
-    Collected {
-        value: Collected,
-    },
-    Patch {
-        text: String,
-    },
-    Archive {
-        #[tsify(type = "Uint8Array")]
-        bytes: ByteBuf,
-    },
-    Excluded {
-        reason: Option<String>,
-    },
-    Text {
-        value: bool,
-    },
-    Groups {
-        values: Vec<(String, Vec<ReleaseChange>)>,
-    },
-    Secret {
-        reason: Option<String>,
-    },
+    Files { files: Vec<(String, ByteBuf)> },
+    Identity { value: String },
+    Manifest { value: Manifest },
+    Verification { value: Verification },
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
