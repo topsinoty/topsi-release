@@ -13,7 +13,12 @@ const MAX_FILES: usize = 200;
 const PERSONAL: [&str; 7] = [
     "/home/", "/tmp/", "/run/", "/proc/", "/sys/", "/dev/", "/mnt/",
 ];
-const GENERATED: [&str; 3] = ["/var/", "/usr/share/applications/", "/opt/"];
+const GENERATED: [&str; 4] = [
+    "/var/",
+    "/usr/share/applications/",
+    "/opt/",
+    "/etc/packages.lock",
+];
 const MARKERS: [&str; 11] = [
     "-----BEGIN RSA PRIVATE KEY",
     "-----BEGIN OPENSSH PRIVATE KEY",
