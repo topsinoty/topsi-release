@@ -1,52 +1,66 @@
+mod boundary;
 mod model;
 mod package;
 
-use model::{Config, Effect, Message, State};
+wit_bindgen::generate!({
+    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/release@1.wit"],
+    world: "topsi:release/releaser",
+    generate_all,
+});
+
+use exports::topsi::release::release as wit_release;
 use topsi_core::Package;
+
+mod wit {
+    pub use crate::exports::topsi::release::release::*;
+    pub use crate::topsi::core::types::Profiles;
+}
 
 pub struct Release;
 
 impl Package for Release {
-    type Config = Config;
-    type Message = Message;
-    type Effect = Effect;
-    type State = State;
+    type Config = ();
+    type Message = wit::Message;
+    type Effect = wit::Effect;
+    type State = ();
     type Error = String;
 
-    fn new(_config: Config) -> Result<Self, Self::Error> {
+    fn new((): ()) -> Result<Self, Self::Error> {
         Ok(Self)
     }
 
-    fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
+    fn step(&mut self, message: wit::Message) -> Result<Vec<wit::Effect>, Self::Error> {
         let effect = match message {
-            Message::AssembleRelease { parts } => Effect::Files {
-                files: package::assemble_release(parts)?,
-            },
-            Message::ReleaseId {
-                source,
-                locks,
-                node,
-                options,
-            } => Effect::Identity {
-                value: package::release_id(source, locks, node, options)?,
-            },
-            Message::CreateManifest { files, inputs } => Effect::Manifest {
-                value: package::create_manifest(files, inputs)?,
-            },
-            Message::VerifyManifest { files, manifest } => Effect::Verification {
-                value: package::verify_manifest(files, manifest),
-            },
+            wit::Message::AssembleRelease(parts) => wit::Effect::Files(boundary::listed(
+                package::assemble_release(boundary::parts(parts))?,
+            )),
+            wit::Message::ReleaseId(input) => wit::Effect::Identity(package::release_id(
+                boundary::source(input.source),
+                boundary::files(input.locks),
+                input.node,
+                boundary::options(input.options),
+            )?),
+            wit::Message::CreateManifest(input) => {
+                wit::Effect::Manifest(boundary::manifested(package::create_manifest(
+                    boundary::files(input.files),
+                    boundary::inputs(input.inputs),
+                )?)?)
+            }
+            wit::Message::VerifyManifest(input) => {
+                wit::Effect::Verification(boundary::verification(package::verify_manifest(
+                    boundary::files(input.files),
+                    boundary::manifest(input.manifest)?,
+                )))
+            }
         };
         Ok(vec![effect])
     }
 
-    fn save(&self) -> State {
-        State {}
-    }
+    fn save(&self) {}
 
-    fn restore(_state: State) -> Result<Self, Self::Error> {
+    fn restore((): ()) -> Result<Self, Self::Error> {
         Ok(Self)
     }
 }
 
-topsi_core::export!(Release);
+topsi_core::component!(Release, wit_release, without config or state);
