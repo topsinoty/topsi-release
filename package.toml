@@ -1,7 +1,5 @@
 id = 'release'
-version = '0.4.1'
-stub = false
-license = 'MIT'
+version = '0.4.2'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['release@1']
