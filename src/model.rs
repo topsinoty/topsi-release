@@ -31,7 +31,6 @@ pub enum OriginKind {
 pub struct OsEntry {
     pub path: String,
     pub size: usize,
-    pub sha256: String,
     pub kind: OriginKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blob: Option<String>,
@@ -47,42 +46,3 @@ pub struct ReleaseParts {
     pub runtime: Vec<(String, ByteBuf)>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum Profiles {
-    All(String),
-    List(Vec<String>),
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReleaseOptions {
-    pub profiles: Profiles,
-    pub origin: String,
-    pub base: String,
-    pub features: BTreeMap<String, bool>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct ManifestFile {
-    pub path: String,
-    pub size: usize,
-    pub sha256: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Manifest {
-    pub release_id: String,
-    pub commit: String,
-    pub source_date_epoch: i64,
-    pub files: Vec<ManifestFile>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Verification {
-    pub ok: bool,
-    pub missing: Vec<String>,
-    pub extra: Vec<String>,
-    pub changed: Vec<String>,
-}

@@ -13,7 +13,6 @@ use topsi_core::Package;
 
 mod wit {
     pub use crate::exports::topsi::release::release::*;
-    pub use crate::topsi::core::types::Profiles;
 }
 
 pub struct Release;
@@ -34,24 +33,6 @@ impl Package for Release {
             wit::Message::AssembleRelease(parts) => wit::Effect::Files(boundary::listed(
                 package::assemble_release(boundary::parts(parts))?,
             )),
-            wit::Message::ReleaseId(input) => wit::Effect::Identity(package::release_id(
-                boundary::source(input.source),
-                boundary::files(input.locks),
-                input.node,
-                boundary::options(input.options),
-            )?),
-            wit::Message::CreateManifest(input) => {
-                wit::Effect::Manifest(boundary::manifested(package::create_manifest(
-                    boundary::files(input.files),
-                    boundary::inputs(input.inputs),
-                )?)?)
-            }
-            wit::Message::VerifyManifest(input) => {
-                wit::Effect::Verification(boundary::verification(package::verify_manifest(
-                    boundary::files(input.files),
-                    boundary::manifest(input.manifest)?,
-                )))
-            }
         };
         Ok(vec![effect])
     }
