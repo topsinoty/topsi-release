@@ -34,4 +34,3 @@ pub fn parts(value: wit::ReleaseParts) -> model::ReleaseParts {
         runtime: files(value.runtime),
     }
 }
-
