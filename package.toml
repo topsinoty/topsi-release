@@ -1,7 +1,6 @@
 id = 'release'
 version = '0.6.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['release@1']
 requires = ['core@1']
 uses = []
