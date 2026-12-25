@@ -1,0 +1,12 @@
+{
+  "format": "component",
+  "id": "release",
+  "provides": [
+    "release@1"
+  ],
+  "requires": [
+    "core@1"
+  ],
+  "version": "0.6.0",
+  "wasm": "https://topsinoty.github.io/topsi-release/0.6.0/package.wasm"
+}
