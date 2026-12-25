@@ -3,7 +3,7 @@ mod model;
 mod package;
 
 wit_bindgen::generate!({
-    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/release@1.wit"],
+    path: ["wit/core@1.wit", "wit/release@1.wit"],
     world: "topsi:release/releaser",
     generate_all,
 });

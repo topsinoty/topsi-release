@@ -1,0 +1,40 @@
+/// Reproduce and verify release bytes
+package topsi:release@1.0.0;
+
+interface release {
+  record manifest-input { release-id: string, commit: string, source-date-epoch: s64 }
+
+  record source-identity {
+    commit: string,
+    source-date-epoch: s64,
+    tracked: list<tuple<string, string>>,
+    local: list<tuple<string, string>>,
+  }
+
+  record release-parts {
+    release-id: string,
+    source: source-identity,
+    pages: list<tuple<string, list<u8>>>,
+    os: list<tuple<string, list<u8>>>,
+    runtime: list<tuple<string, list<u8>>>,
+  }
+
+  variant message {
+    assemble-release(release-parts),
+  }
+
+  variant effect {
+    files(list<tuple<string, list<u8>>>),
+  }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func() -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func();
+  }
+}
+
+world releaser {
+  export release;
+}
