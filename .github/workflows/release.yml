@@ -15,16 +15,18 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools
-      - uses: astral-sh/setup-uv@v6
       - run: cargo test --locked
       - run: cargo clippy --locked --all-targets -- -D warnings
       - name: Build the component
         run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -qx "version = '$version'" package.toml || { echo "$GITHUB_REF_NAME does not match package.toml"; exit 1; }
           flags="--remap-path-prefix=$HOME/.cargo=/cargo"$'\x1f'"--remap-path-prefix=$PWD=/src"
           CARGO_ENCODED_RUSTFLAGS="$flags" cargo build --locked --release --target wasm32-unknown-unknown
-          mkdir -p "dist/${GITHUB_REF_NAME#v}"
-          wasm-tools component new target/wasm32-unknown-unknown/release/*.wasm -o "dist/${GITHUB_REF_NAME#v}/package.wasm"
-          uv run --no-project --with jsonschema python release.py "$GITHUB_REF_NAME" "dist/${GITHUB_REF_NAME#v}"
+          mkdir -p "dist/$version"
+          wasm-tools component new target/wasm32-unknown-unknown/release/*.wasm -o "dist/$version/package.wasm"
+          cp package.toml "dist/$version/package.toml"
+          if grep -q "^interfaces = " package.toml; then cp -r wit "dist/$version/wit"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: release
@@ -60,4 +62,4 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --notes "Package from $GITHUB_SHA" \
-            "$version/package.wasm" "$version/release.json"
+            "$version/package.wasm" "$version/package.toml"

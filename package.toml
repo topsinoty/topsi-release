@@ -1,7 +1,9 @@
 id = 'release'
-version = '0.6.0'
+version = '1.0.0'
 format = 'component'
 provides = ['release@1']
 requires = ['core@1']
 uses = []
 commands = []
+interfaces = 'wit'
+wasm = 'package.wasm'
